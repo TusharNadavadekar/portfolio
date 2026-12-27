@@ -51,6 +51,7 @@
         <div class="title">
           <h1 aria-label="Tushar Nadavadekar"><span aria-hidden="true">Tush<em>a</em>r</span><span aria-hidden="true">Nadavadekar</span></h1>
           <p class="role"><span>Machine Learning &amp; Data Science,</span> <span>Thane, India</span></p>
+          <a class="pill cv" href="assets/Tushar-Nadavadekar-Resume.pdf" download>Download resume</a>
           <p class="cue">Scroll to start the hike</p>
         </div>
       </div>
@@ -83,7 +84,7 @@
           <div class="grid four">
           <div class="cell stat"><b data-count="9.40" data-dec="2">9.40</b><p>CGPA, B.Tech Computer Engineering.</p></div>
           <div class="cell stat"><b data-count="0.947" data-dec="3">0.947</b><p>ROC-AUC on fraud detection with tuned LightGBM.</p></div>
-          <div class="cell stat"><b data-count="4" data-suffix="×">4×</b><p>Faster image processing, from about 32s to 8s.</p></div>
+          <div class="cell stat"><b data-count="4" data-suffix="×">4×</b><p>Faster herbarium label reading, from about 32s to 8s per image.</p></div>
           <div class="cell stat"><b data-count="100" data-suffix="+">100+</b><p>Students reached through cloud and AI workshops.</p></div>
         </div>
         </div></div>
@@ -112,7 +113,7 @@
         <div class="title">
           <span class="num">V</span>
           <h2>Experience</h2>
-          <p class="lede">Putting a vision-language model to work on a factory floor.</p>
+          <p class="lede">Putting vision-language models to work, from factory tags to plant labels.</p>
         </div>
         <div class="view"><div class="detail">
           <div class="grid two">
@@ -122,17 +123,19 @@
             <ul class="dash">
               <li>Contributed to an industrial <b>Material Identification System</b> that reads tag and barcode data with an on-premises vision-language model quantized to <b>4-bit precision</b>.</li>
               <li>Designed JSON extraction and validation workflows with <b>operator review, audit trails</b>, dashboards and source-image traceability.</li>
-              <li>Cut per-image processing time from <b>~32s to ~8s</b> using SDPA and draft JPEG decoding.</li>
-              <li>Added constrained prompts and regex checks to validate the structured output.</li>
             </ul>
           </article>
-<figure class="cell fig" id="race">
-            <figcaption>Time to process one image</figcaption>
+<article class="cell fig" id="race">
+            <div>
+              <h4>Herbarium Specimen Digitisation</h4>
+              <p class="stack">Project, May 2026. Python, PyTorch, Transformers</p>
+              <p>Read dates and localities from <b>3,300+ handwritten labels</b> with Qwen2.5-VL-7B in 4-bit precision. SDPA and draft JPEG decoding cut the time per image from <b>~32s to ~8s</b>; constrained prompts and regex checks validate the output.</p>
+            </div>
             <div class="lane"><span>Before</span><div class="track"><i data-secs="32"></i></div><output>32s</output></div>
             <div class="lane"><span>After</span><div class="track"><i data-secs="8" style="transform:scaleX(.25)"></i></div><output>8s</output></div>
             <button type="button" class="pill">Run the race</button>
-            <small>Played at 8× speed.</small>
-          </figure>
+            <small>Time to process one image, played at 8× speed.</small>
+          </article>
 </div>
         </div></div>
       </div>
@@ -156,6 +159,7 @@
               <li>Tuned LightGBM with Optuna to reach <b>0.94713 ROC-AUC</b>.</li>
             </ul>
             <span class="tag">0.947 ROC-AUC</span>
+            <a class="code" href="https://github.com/TusharNadavadekar/Fraud-detection-" target="_blank" rel="noopener">View code on GitHub</a>
           </article>
 <figure class="cell fig" id="fraud">
             <figcaption>600 transactions, 10 frauds. That is what 1.67% looks like.</figcaption>
@@ -185,6 +189,7 @@
               <li>Compared XGBoost, LightGBM and stacking regressors. The stacked model had the best RMSE and placed in the <b>top quartile</b> of a national hackathon.</li>
             </ul>
             <span class="tag">Top quartile nationally</span>
+            <a class="code" href="https://github.com/TusharNadavadekar/Solar-Panel-Efficiency-Prediction" target="_blank" rel="noopener">View code on GitHub</a>
           </article>
 <figure class="cell fig" id="solar">
             <figcaption>One panel of 100 readings, with 12 missing.</figcaption>
@@ -300,7 +305,7 @@
         <div class="view"><div class="detail">
           <div class="grid three contact">
           <div class="cell"><h4>Email</h4><a class="mail" href="mailto:tusharnadavadekar0105@gmail.com">tusharnadavadekar0105<wbr>@gmail.com</a><button type="button" class="pill" id="copy">Copy</button></div>
-          <div class="cell"><h4>Profiles</h4><a href="https://www.linkedin.com/in/tushar-nadavadekar" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/TusharNadavadekar" target="_blank" rel="noopener">GitHub</a><a href="https://www.kaggle.com/tusharnadavadekar" target="_blank" rel="noopener">Kaggle</a></div>
+          <div class="cell"><h4>Profiles</h4><a href="assets/Tushar-Nadavadekar-Resume.pdf" download>Resume (PDF)</a><a href="https://www.linkedin.com/in/tushar-nadavadekar" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/TusharNadavadekar" target="_blank" rel="noopener">GitHub</a><a href="https://www.kaggle.com/tusharnadavadekar" target="_blank" rel="noopener">Kaggle</a></div>
           <div class="cell"><h4>Based in</h4><p>Thane, Maharashtra, India</p><p><span id="clock"></span> local time</p><a href="#top">Travel again from the start</a></div>
         </div>
         </div></div>
