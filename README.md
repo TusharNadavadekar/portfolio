@@ -1,6 +1,6 @@
 # Tushar Nadavadekar | Portfolio
 
-A one-page portfolio told as a journey. Scrolling drives you through 13 chapters: hiking, scooty, bike, car, SUV, bus, train, boat, cruise ship, small plane, big plane, jet and rocket.
+A one-page portfolio told as a journey. Scrolling drives you through 13 chapters: hiking, scooty, bike, car, SUV, bus, bullet train, boat, cruise ship, small plane, big plane, jet and rocket.
 Plain HTML, CSS and JS: no build step and no dependencies (fonts come from Google Fonts).
 
 ## Files

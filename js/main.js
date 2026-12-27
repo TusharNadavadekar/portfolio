@@ -81,6 +81,18 @@
     sBtn.setAttribute("aria-pressed", full);
   });
 
+  /* Certificates: small window in the chapter, full size on click */
+  const viewer = $("#viewer"), big = $("img", viewer);
+  $$(".cert").forEach((b) => b.addEventListener("click", () => {
+    big.src = b.dataset.full; big.alt = $("img", b).alt;
+    $("strong", viewer).textContent = b.dataset.title;
+    viewer.showModal();
+  }));
+  $("button", viewer).addEventListener("click", () => viewer.close());
+  viewer.addEventListener("click", (e) => { if (e.target === viewer) viewer.close(); });
+  viewer.addEventListener("close", () => big.removeAttribute("src"));
+  for (const t of ["wheel", "touchmove"]) viewer.addEventListener(t, (e) => { if (!e.touches || e.touches.length < 2) e.preventDefault(); }, { passive: false }); // keep the journey still behind it
+
   /* Contact */
   const copy = $("#copy");
   copy.addEventListener("click", async () => {

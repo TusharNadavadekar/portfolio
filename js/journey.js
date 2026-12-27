@@ -6,7 +6,7 @@
   const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const TAU = Math.PI * 2;
   const TONES = {
-    ink: { F: "#f5f3ea", B: "#000000" }, bone: { F: "#16170f", B: "#f5f3ea" }, mist: { F: "#0f1721", B: "#cbd6e2" }
+    ink: { F: "#f5f3ea", B: "#000000" }, bone: { F: "#16170f", B: "#f5f3ea" }, mist: { F: "#0f1721", B: "#cbd6e2" }, sky: { F: "#0b1826", B: "#b7d4ec" }
   };
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -83,11 +83,34 @@
 
   /* ---------- Landscapes. cam = camera distance in px ---------- */
   const mix = (a, b, t) => { const h = (s, i) => parseInt(s.slice(i, i + 2), 16); return "rgb(" + [1, 3, 5].map((i) => Math.round(lerp(h(a, i), h(b, i), t))).join() + ")"; };
-  // light at the horizon: the trip runs from before dawn, through a day, a night at sea and into space
-  const GLOW = { walk: "#26324d", scooter: "#f6d9b4", bike: "#ecdcd3", car: "#2a2740", suv: "#f5cf9f", bus: "#e6e4dc", train: "#6b4560", boat: "#f7cfb0", ship: "#1b2c4a", prop: "#dfe6c4", airliner: "#f2f5f6", jet: "#f6c79a", rocket: "#0d1424" };
+  // One day, chapter by chapter: [top of sky, middle, horizon]
+  const SKY = {
+    walk: ["#232b52", "#7d5478", "#ffac68"],      // sunrise
+    scooter: ["#f5f3ea", "#fcebd0", "#ffd595"],   // early morning
+    bike: ["#cbd6e2", "#d9e5ee", "#f8ecd4"],      // morning
+    car: ["#b7d4ec", "#cbe0ef", "#eaf2f2"],       // late morning
+    suv: ["#9cc7ea", "#bbd9ee", "#e4f0f3"],       // noon
+    bus: ["#b9d2e6", "#d0e0ea", "#f1ecdd"],       // early afternoon
+    train: ["#bdd3e6", "#dbe3e8", "#fbe2c6"],     // late afternoon
+    boat: ["#f5ecd9", "#fbdfb4", "#ffc47c"],      // golden hour
+    ship: ["#f6e2c8", "#fcc592", "#f7935f"],      // sun getting low
+    prop: ["#f4d8c6", "#f5ab87", "#ea7058"],      // sunset
+    airliner: ["#aeb0d8", "#dcb9cf", "#f9c9ab"],  // afterglow
+    jet: ["#11173a", "#3a3168", "#c4668a"],       // nightfall
+    rocket: ["#000000", "#050a18", "#0d1424"]     // night
+  };
+  const GLOW = Object.fromEntries(Object.entries(SKY).map(([k, v]) => [k, v[2]]));
+  // where the sun stands at the start of each chapter; it glides to the next value
+  const SUN = [.8, .66, .5, .36, .24, .2, .3, .5, .66, .73, .86];
+  const sunAt = (i, q) => { const a = i >= SUN.length - 1 ? 1.2 : lerp(SUN[i], SUN[i + 1], q); return [W * (wide ? .87 : .8), H * a, span(a, .7, .3)]; };
+  function sun(i, q) {
+    if (i > 9) return;
+    const [x, y, up] = sunAt(i, q);
+    orb(x, y, U * lerp(32, 21, up), mix("#ffe2ac", "#fffdf2", up), up > .5 ? "#fff6cf" : i === 0 || i > 7 ? "#ff9a58" : "#ffd48c");
+  }
   const rgba = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join()},${a})`;
-  function glow(kind, B) {
-    const g = ctx.createLinearGradient(0, H * .3, 0, G); g.addColorStop(0, B); g.addColorStop(1, GLOW[kind]);
+  function glow(kind) {
+    const g = ctx.createLinearGradient(0, 0, 0, G), [a, b, c] = SKY[kind]; g.addColorStop(.15, a); g.addColorStop(.68, b); g.addColorStop(1, c);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, CH);
   }
   function haze(kind, a = .75, h = 110) {
@@ -259,7 +282,7 @@
     const top = h * .085, base = h * 1.75, y0 = G - h, N = 40;
     const half = (t) => top + base * (.22 * t + .78 * t ** 1.9);
     const at = (t, d, n) => [x + d * half(t) + (t > .02 ? (rnd(n) - .5) * h * .008 : 0), y0 + t * h];
-    const g = ctx.createLinearGradient(0, y0, 0, G); g.addColorStop(0, "#6d78a8"); g.addColorStop(.45, "#474c78"); g.addColorStop(1, "#5a4260");
+    const g = ctx.createLinearGradient(0, y0, 0, G); g.addColorStop(0, "#6f8dba"); g.addColorStop(.5, "#7f9cc2"); g.addColorStop(1, "#c3cbd2");
     ctx.beginPath(); ctx.moveTo(x - top, y0 + h * .008); ctx.lineTo(x - top * .45, y0 - h * .006); ctx.lineTo(x - top * .1, y0 + h * .012); ctx.lineTo(x + top * .5, y0 + h * .002); ctx.lineTo(x + top, y0 + h * .012);
     for (let i = 1; i <= N; i++) ctx.lineTo(...at(i / N, 1, i));
     for (let i = N; i >= 1; i--) ctx.lineTo(...at(i / N, -1, i + 50));
@@ -271,7 +294,7 @@
       for (let i = 0; i <= M; i++) { const d = lerp(from, to, i / M), t = (i % 2 ? .2 + .07 * rnd(i + seed) : deep + .16 * rnd(i + seed)) * (1 - .12 * Math.abs(d)); edge.push([x + d * half(t) * 1.02, y0 + t * h]); }
       edge.forEach((q) => ctx.lineTo(...q)); ctx.lineTo(x + to * top * 1.2, y0 - 4); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
     };
-    const sg = ctx.createLinearGradient(0, y0, 0, y0 + h * .45); sg.addColorStop(0, "#fff8f4"); sg.addColorStop(1, "#e3c3cd");
+    const sg = ctx.createLinearGradient(0, y0, 0, y0 + h * .45); sg.addColorStop(0, "#ffffff"); sg.addColorStop(1, "#f4e8e2");
     cap(-1, 1, sg, 3, .3);
     cap(-1, -.18, "rgba(92,98,150,.42)", 3, .3);               // shaded western face
     ctx.fillStyle = "rgba(60,62,108,.22)";
@@ -292,7 +315,7 @@
   function amazon(q) {
     const y0 = H * (wide ? .79 : .75), D = CH - y0, ROWS = 20, cam = (q - .5) * 1500 * U;
     ridge(cam + 4000, .06, 20, 12, 8, "#bccba6", y0 + 4 * U); ridge(cam + 9000, .1, 9, 8, 3, "#a6bb92", y0 + 4 * U);
-    const w = ctx.createLinearGradient(0, y0, 0, CH); w.addColorStop(0, "#f3e6bd"); w.addColorStop(.4, "#c9c49a"); w.addColorStop(1, "#8f9a78");
+    const w = ctx.createLinearGradient(0, y0, 0, CH); w.addColorStop(0, "#ffe0b0"); w.addColorStop(.4, "#f9c391"); w.addColorStop(1, "#c98f80");
     ctx.fillStyle = w; ctx.fillRect(0, y0, W, D);
     for (let r = 0; r < ROWS; r++) {
       const d = r / (ROWS - 1), f = .16 + 1.05 * d ** 1.25, y = y0 + D * d ** 1.35, size = 34 * U * f, gap = 40 * U;
@@ -353,10 +376,10 @@
     const d = Math.min(devicePixelRatio || 1, 2), w = W * 1.5, make = () => { const c = document.createElement("canvas"); c.width = w * d; c.height = CH * d; const x = c.getContext("2d"); x.scale(d, d); x.translate(W * .25, 0); return [c, x]; };
     const sx = W * (wide ? .67 : .6), sy = H * (wide ? .4 : .52), base = H * .97, h = base - sy, u = h * 1.02;
     const [far, f] = make(), [near, n] = make();
-    const pale = { shade: "#a9bcd6", shade2: "#cfdae6", lit: "#e8eef4", lit2: "#dfe7ee", spur: "rgba(150,172,204,.4)", gleam: "rgba(240,245,250,.4)", rock: "rgba(140,160,190,.3)" };
+    const pale = { shade: "#a7a6cc", shade2: "#d3c5d8", lit: "#f3cfc9", lit2: "#e2cdd8", spur: "rgba(150,172,204,.4)", gleam: "rgba(240,245,250,.4)", rock: "rgba(140,160,190,.3)" };
     for (let i = 0, x = -W * .25; x < W * 1.3; i++, x += u * .34) peak(f, x + u * .1 * rnd(i), base - h * (.42 + .3 * rnd(i + 3)), base, u * .5, u * .48, u * .1 * (rnd(i + 8) - .4), 100 + i * 13, pale);
-    const col = { shade: "#5c7198", shade2: "#a9bcd4", lit: "#ffffff", lit2: "#d5e0ea", spur: "rgba(104,130,172,.5)", gleam: "rgba(224,234,245,.5)", rock: "rgba(62,74,100,.6)" };
-    const high = { ...col, shade: "#465777", lit: "#f4f1ec", spur: "rgba(74,92,128,.55)" };
+    const col = { shade: "#595f92", shade2: "#ada9cb", lit: "#ffe9de", lit2: "#e6cbd2", spur: "rgba(104,130,172,.5)", gleam: "rgba(224,234,245,.5)", rock: "rgba(62,74,100,.6)" };
+    const high = { ...col, shade: "#434a78", lit: "#ffc9a6", spur: "rgba(74,92,128,.55)" };
     // Everest's dark pyramid stands behind the Nuptse - Lhotse wall
     peak(n, sx, sy, base, u * .72, u * .8, u * .1, 7, high);
     peak(n, sx + u * .56, sy + h * .13, base, u * .5, u * .62, u * .08, 31, col);
@@ -369,7 +392,7 @@
     // wind plume off the summit
     for (let i = 0; i < 16; i++) { const t = i / 15, px = sx + t * u * .34, py = sy + 2 - Math.sin(t * 2) * h * .03, rr = h * (.012 + .035 * t), g = n.createRadialGradient(px, py, 0, px, py, rr); g.addColorStop(0, `rgba(255,255,255,${.6 * (1 - t)})`); g.addColorStop(1, "rgba(255,255,255,0)"); n.fillStyle = g; n.fillRect(px - rr, py - rr, rr * 2, rr * 2); }
     // sea of cloud in the valleys
-    const g = n.createLinearGradient(0, H * .72, 0, H * .95); g.addColorStop(0, "rgba(240,245,249,0)"); g.addColorStop(1, "rgba(240,245,249,1)");
+    const g = n.createLinearGradient(0, H * .72, 0, H * .95); g.addColorStop(0, "rgba(240,226,234,0)"); g.addColorStop(1, "rgba(240,226,234,1)");
     n.fillStyle = g; n.fillRect(-W * .25, H * .72, w, CH);
     for (let i = 0; i < 34; i++) { const cw = Math.max(W, 700) * (.3 + .35 * rnd(i + 2)); n.globalAlpha = .55 + .4 * rnd(i); n.drawImage(cloudArt[i % 3], -W * .3 + rnd(i + 14) * W * 1.5 - cw * .2, H * (.76 + .2 * rnd(i + 33)), cw, cw * .3); }
     n.globalAlpha = 1;
@@ -380,7 +403,7 @@
   function himalaya(l, t, y, m) {
     if (!range) paintRange();
     const p = REDUCE ? +(y > (l.d0 + l.d1) / 2) : span(y, l.s + H * .5, l.d1), e = smooth(p), cy0 = H * (wide ? .8 : .74), cx0 = W / 2;
-    const g = ctx.createLinearGradient(0, 0, 0, H * .8); g.addColorStop(0, "#a9c4e2"); g.addColorStop(.55, "#d6e3ee"); g.addColorStop(1, "#f7e9da");
+    const g = ctx.createLinearGradient(0, 0, 0, H * .8); g.addColorStop(0, SKY.airliner[0]); g.addColorStop(.5, SKY.airliner[1]); g.addColorStop(.85, SKY.airliner[2]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, CH);
     // the view is framed on Everest at first, then settles to fill the screen
     const k = lerp(wide ? .62 : .7, 1, e), fx = lerp(cx0, range.sx, e), fy = lerp(cy0 - H * .06, range.sy, e), drift = span(y, l.s - T, l.e) - .5;
@@ -436,36 +459,40 @@
   }
 
   const SCENES = {
-    walk(c, m) { stars(m(1), c * .01, 0, .45); orb(W * .8 - c * .01, H * .6, 20 * U, "#e9e4d2", "#6f7fa8"); snowPeaks(c, .05, 185, 270, 3, m(.13), m(.42)); haze("walk", .7, 130); peaks(c, .14, 110, 170, 40, m(.15)); haze("walk", .5, 60); pines(c, .4, 46, m(.22), 17); },
-    scooter(c, m, t) { orb(W * .74 - c * .01, H * .72, 30 * U, "#fff3dc", "#ffd79a"); clouds(c, .06, 4, .5, .66, .8, .8); ridge(c, .1, 60, 34, 7, m(.12)); haze("scooter"); trees(c, .3, 90, m(.2), 20); haze("scooter", .45, 50); houses(c, .55, m(.34), "#ffe2a8"); birds(c, .12, 5, .64, m(.6)); },
-    bike(c, m) { clouds(c, .05, 4, .5, .64, .7, .5, 7); peaks(c, .07, 170, 230, 12, m(.12)); haze("bike", .8, 130); peaks(c, .16, 100, 170, 40, m(.2)); haze("bike", .6, 70); trees(c, .6, 200, m(.38), 5); },
-    car(c, m) { stars(m(1), c * .01, 0, .3); city(c, .12, 170, 5, m(.13)); haze("car", .8, 150); city(c, .3, 105, 60, m(.2), m(.36), "#f2c27a"); haze("car", .4, 40); },
-    suv(c, m) { orb(W * .3 - c * .008, H * .68, 40 * U, "#fff0d2", "#ffc57a"); peaks(c, .06, 190, 280, 71, m(.11)); haze("suv", .8, 150); peaks(c, .14, 130, 200, 90, m(.18)); haze("suv", .6, 80); ridge(c, .4, 16, 14, 3, m(.3)); pines(c, .7, 120, m(.45), 77); birds(c, .1, 4, .65, m(.6)); },
-    bus(c, m) { clouds(c, .05, 4, .5, .62, .7, .55, 3); city(c, .1, 185, 15, m(.12)); haze("bus", .8, 150); city(c, .28, 130, 33, m(.22), m(.08)); haze("bus", .5, 60); trees(c, .6, 170, m(.4), 50); },
+    walk(c, m, t, q) { stars(m(1), c * .01, 0, .5 * (1 - q)); clouds(c, .05, 4, .56, .7, .8, .3, 7); snowPeaks(c, .05, 185, 270, 3, "#4a3f6b", "#f6b79a"); haze("walk", .6, 120); peaks(c, .14, 110, 170, 40, "#3d3660"); haze("walk", .35, 50); pines(c, .4, 46, "#332f55", 17); birds(c, .08, 5, .66, m(.75)); },
+    scooter(c, m) { clouds(c, .06, 4, .5, .66, .8, .8); ridge(c, .1, 60, 34, 7, m(.12)); haze("scooter"); trees(c, .3, 90, m(.2), 20); haze("scooter", .45, 50); houses(c, .55, m(.34), "#ffe2a8"); birds(c, .12, 5, .64, m(.6)); },
+    bike(c, m) { clouds(c, .05, 4, .5, .64, .7, .6, 7); peaks(c, .07, 170, 230, 12, m(.12)); haze("bike", .8, 130); peaks(c, .16, 100, 170, 40, m(.2)); haze("bike", .6, 70); trees(c, .6, 200, m(.38), 5); },
+    car(c, m) { clouds(c, .04, 4, .46, .62, .8, .85, 40); city(c, .12, 170, 5, m(.14)); haze("car", .8, 150); city(c, .3, 105, 60, m(.27), m(.08)); haze("car", .45, 50); trees(c, .6, 230, "#5f8a72", 12); },
+    suv(c, m) { clouds(c, .04, 3, .48, .6, .8, .9, 15); snowPeaks(c, .05, 165, 300, 71, "#86a9c6", "#f7fbfd"); haze("suv", .7, 140); peaks(c, .14, 105, 200, 90, "#7ba08f"); haze("suv", .5, 70); ridge(c, .4, 16, 14, 3, "#6d9473"); pines(c, .7, 120, "#3d6a55", 77); birds(c, .1, 4, .65, m(.6)); },
+    bus(c, m) { clouds(c, .05, 4, .48, .62, .8, .75, 3); city(c, .1, 185, 15, m(.13)); haze("bus", .8, 150); city(c, .28, 130, 33, m(.25), m(.08)); haze("bus", .5, 60); trees(c, .6, 170, "#6f8f70", 50); },
     train(c, m, t, q) {
-      stars(m(1), c * .01, 0, .3);
+      clouds(c, .03, 4, .5, .64, .8, .8, 22);
       const h = 218 * U, fx = W * (wide ? .8 : .66) - q * W * .16;
       fuji(fx, h); label(fx + h * .1, G - h * .97, "Mount Fuji", "3,776 m", m(.85), 22);
-      haze("train", .85, 95); ridge(c, .1, 26, 20, 5, "#3c2b45"); haze("train", .5, 45);
-      tiles(c, .28, 900, (x, n) => { ctx.fillStyle = "#2c2036"; ctx.beginPath(); ctx.ellipse(x, G, 130 * U, 26 * U, 0, Math.PI, TAU); ctx.fill(); pagoda(x, G - 22 * U, 150 * U, "#a5402f"); });
-      trees(c, .4, 62, "#c58ba0", 31);
+      haze("train", .85, 95); ridge(c, .1, 26, 20, 5, "#8fa793"); haze("train", .5, 45);
+      tiles(c, .28, 900, (x, n) => { ctx.fillStyle = "#7c9880"; ctx.beginPath(); ctx.ellipse(x, G, 130 * U, 26 * U, 0, Math.PI, TAU); ctx.fill(); pagoda(x, G - 22 * U, 150 * U, "#c04a35"); });
+      trees(c, .4, 62, "#eaa3b6", 31);
       ctx.strokeStyle = m(.5); ctx.lineWidth = 1.5; const s = 260 * U, top = G - 156 * U;
       tiles(c, 1, 260, (x) => { ctx.beginPath(); ctx.moveTo(x, G); ctx.lineTo(x, top - 14 * U); ctx.moveTo(x, top - 8 * U); ctx.lineTo(x + 26 * U, top - 8 * U); ctx.moveTo(x, top - 12 * U); ctx.quadraticCurveTo(x + s / 2, top + 10 * U, x + s, top - 12 * U); ctx.stroke(); });
       ctx.beginPath(); ctx.moveTo(0, top + 5 * U); ctx.lineTo(W, top + 5 * U); ctx.stroke();
+      streaks(c, "#ffffff", 2.2, 12);
     },
-    boat(c, m) { orb(W * .72 - c * .006, G - 34 * U, 38 * U, "#fff1dc", "#ffb98a"); clouds(c, .04, 4, .5, .66, .9, .7, 12); peaks(c, .04, 90, 300, 21, m(.13)); haze("boat", .8, 90); island(c, .3, 620, m(.36), 4); birds(c, .08, 6, .65, m(.55)); },
-    ship(c, m) { stars(m(1), c * .02, 0, .7); orb(W * .86 - c * .004, H * .66, 28 * U, "#efe9d6", "#7f97c4"); ridge(c, .05, 12, 10, 31, m(.14)); haze("ship", .6, 40); island(c, .25, 760, m(.26), 9); },
+    boat(c, m) { clouds(c, .04, 4, .5, .66, .9, .7, 12); peaks(c, .04, 90, 300, 21, m(.13)); haze("boat", .8, 90); island(c, .3, 620, m(.4), 4); birds(c, .08, 6, .65, m(.55)); },
+    ship(c, m) { clouds(c, .03, 4, .52, .68, .9, .55, 44); ridge(c, .05, 16, 12, 31, "#c98a70"); haze("ship", .7, 50); island(c, .25, 760, "#8a5a56", 9); birds(c, .08, 5, .6, m(.6)); },
     prop(c, m, t, q) {
-      orb(W * .76, H * .7, 26 * U, "#fffbe6", "#f6e6a4"); clouds(c, .08, 4, .5, .64, .8, .7, 5);
-      amazon(q); macaws(c); label(W * (wide ? .84 : .56) - q * W * .1, H * (wide ? .775 : .735), "Amazon rainforest", "", m(.8), 18);
+      clouds(c, .08, 4, .5, .64, .8, .45, 5);
+      amazon(q);
+      const g = ctx.createLinearGradient(0, H * .7, 0, CH); g.addColorStop(0, "rgba(240,120,80,.34)"); g.addColorStop(1, "rgba(70,24,60,.3)"); // last light on the canopy
+      ctx.fillStyle = g; ctx.fillRect(0, H * (wide ? .775 : .735), W, CH); macaws(c); label(W * (wide ? .62 : .5) - q * W * .1, H * (wide ? .775 : .735), "Amazon rainforest", "", m(.8), 18);
     },
-    jet(c, m) { orb(W * .82 - c * .004, H * .84, 34 * U, "#fff0d6", "#ffb877"); clouds(c, .3, 5, .55, .85, 1.1, .8, 33); streaks(c, m(1), 2.6, 26); }
+    jet(c, m, t, q) { stars(m(1), c * .02, 0, .35 + .5 * q); clouds(c, .3, 5, .62, .86, 1.1, .2, 33); streaks(c, m(1), 2.6, 20); }
   };
-  const FRONT = { jet: [1.6, 4, .84, .96, 1.7, .85] };
+  const FRONT = { jet: [1.6, 4, .84, .96, 1.7, .22] };
   const ROAD = { scooter: 1, bike: 1, car: 1, suv: 1, bus: 1 };
 
   /* Vehicles are drawn off screen first so light can fall across the whole shape */
   const TALL = { walk: 108, scooter: 132, bike: 138, car: 76, suv: 126, bus: 134, train: 112, boat: 178, ship: 174, prop: 62, airliner: 112, jet: 72, rocket: 250 };
+  const PAINT = { train: { F: "#fbf8f0", B: "#24354f" }, ship: { F: "#fdf9f1", B: "#2b3a58" } };
   const art = document.createElement("canvas"), ax = art.getContext("2d");
   function sprite(l, t, dist, throttle) {
     const q = Math.min(devicePixelRatio || 1, 2) * U, hw = l.v.len / 2 + 70, up = 285, dn = 115;
@@ -473,10 +500,10 @@
     if (art.width !== w || art.height !== h) { art.width = w; art.height = h; }
     ax.setTransform(1, 0, 0, 1, 0, 0); ax.globalCompositeOperation = "source-over"; ax.globalAlpha = 1; ax.clearRect(0, 0, w, h);
     ax.setTransform(q, 0, 0, q, hw * q, up * q);
-    l.v.draw(VEHICLES.kit(ax, t.F, t.B), dist, throttle);
+    l.v.draw(VEHICLES.kit(ax, (PAINT[l.kind] || t).F, (PAINT[l.kind] || t).B), dist, throttle);
     ax.globalCompositeOperation = "source-atop"; ax.globalAlpha = 1;
     const T = TALL[l.kind], side = l.kind === "rocket", g = side ? ax.createLinearGradient(-26, 0, 30, 0) : ax.createLinearGradient(0, -T, 0, 8);
-    if (t === TONES.ink) { g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(.35, "rgba(24,34,66,.06)"); g.addColorStop(1, "rgba(24,34,66,.5)"); }
+    if (t === TONES.ink || PAINT[l.kind]) { g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(.35, "rgba(24,34,66,.06)"); g.addColorStop(1, "rgba(24,34,66,.5)"); }
     else { g.addColorStop(0, rgba(GLOW[l.kind], .5)); g.addColorStop(.45, rgba(GLOW[l.kind], .14)); g.addColorStop(1, rgba(GLOW[l.kind], 0)); }
     ax.fillStyle = g; side ? ax.fillRect(-60, -285, 120, 271) : ax.fillRect(-hw, -up, hw * 2, up + dn);
     return { x: -hw, y: -up, w: hw * 2, h: up + dn };
@@ -486,13 +513,14 @@
   /* ---------- One leg: landscape + vehicle ---------- */
   function scene(i, y) {
     const l = legs[i], t = TONES[l.tone], from = i ? l.s - T : l.s, q = REDUCE ? .5 : span(y, from, l.e);
-    const cam = REDUCE ? l.s : y * 1.15, m = (a) => mix(t.B, t.F, a);
+    const cam = REDUCE ? l.s : y * 1.15, m = (a) => mix(l.kind === "walk" || l.kind === "jet" ? SKY[l.kind][0] : t.B, t.F, a);
     ctx.fillStyle = t.B; ctx.fillRect(0, 0, W, CH);
     if (l.kind === "airliner") return himalaya(l, t, y, m);
-    glow(l.kind, t.B);
+    glow(l.kind);
     if (l.kind !== "rocket") sky(i, i || REDUCE ? span(y, from, l.s + H * .3) : span(performance.now(), born, born + 1800), t.F);
     if (l.kind === "rocket") return rocket(l, t, REDUCE ? l.e : y, m);
 
+    sun(i, q);
     SCENES[l.kind](cam, m, t, q);
     const half = l.v.len * U / 2 + 10;
     const x = lerp(i ? -half : W * (wide ? .2 : .24), W + half, q), dist = (x + cam) / U;
@@ -514,11 +542,6 @@
       const r0 = l.v.len * .56 * U, g = ctx.createRadialGradient(0, 0, r0 * .2, 0, 0, r0); g.addColorStop(0, "rgba(0,0,0,.5)"); g.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r0, 0, TAU); ctx.fill(); ctx.restore();
     }
-    if (l.kind === "car" || l.kind === "train") {                 // headlights after dark
-      const hx = x + (l.kind === "car" ? 108 : 372) * U, hy = G - (l.kind === "car" ? 37 : 33) * U, L = (l.kind === "car" ? 230 : 320) * U;
-      const g = ctx.createLinearGradient(hx, 0, hx + L, 0); g.addColorStop(0, "rgba(255,226,160,.5)"); g.addColorStop(1, "rgba(255,226,160,0)");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(hx, hy - 2 * U); ctx.lineTo(hx + L, hy - 26 * U); ctx.lineTo(hx + L, G + 8 * U); ctx.lineTo(hx, hy + 5 * U); ctx.fill();
-    }
     const b = sprite(l, t, dist);
     ctx.save(); ctx.translate(x, yv); ctx.rotate(rot); ctx.scale(U, U); if (slope) ctx.transform(1, slope, 0, 1, 0, 0); stamp(b); ctx.restore();
     if (l.kind === "boat" || l.kind === "ship") {
@@ -526,7 +549,7 @@
       const wl = G - 2 * U;                                       // reflection, broken up by the swell
       ctx.save(); ctx.beginPath(); ctx.rect(0, wl, W, CH - wl); ctx.clip(); ctx.globalAlpha = .2;
       ctx.translate(x + Math.sin(dist / 18) * 2 * U, wl + 14 * U); ctx.rotate(-rot); ctx.scale(U, -U * .55); stamp(b); ctx.restore();
-      const ox = l.kind === "ship" ? W * .86 - cam * .004 : W * .72 - cam * .006; ctx.fillStyle = l.kind === "ship" ? "#efe9d6" : "#fff1dc";
+      const ox = sunAt(i, q)[0]; ctx.fillStyle = "#fff1d6";
       for (let i = 0; i < 9; i++) { const w = U * (34 - i * 1.5) * (.5 + .5 * Math.abs(Math.sin(i * 1.7 + cam / 60))); ctx.globalAlpha = .5 - i * .04; ctx.fillRect(ox - w / 2 + Math.sin(i * 2 + cam / 45) * 4 * U, wl + (4 + i * 6) * U, w, 1.6); }
       ctx.globalAlpha = 1;
     }

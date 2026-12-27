@@ -125,21 +125,33 @@ const VEHICLES = (() => {
       k.wheel(-108, 21, d, 8, 4); k.wheel(66, 21, d, 8, 4);
     } },
 
-    train: { len: 780, draw(k, d) {
-      for (const x of [-385, -148]) {
-        k.rect(x, -112, 232, 94, 8);
-        for (let i = 0; i < 6; i++) k.rect(x + 36 + i * 28, -92, 22, 28, 3, k.B);
-        k.rect(x + 10, -94, 17, 70, 2, k.B); k.rect(x + 13, -91, 11, 64, 1); k.rect(x + 207, -94, 17, 70, 2, k.B); k.rect(x + 210, -91, 11, 64, 1);
-        k.line(`M${x + 36} -50L${x + 198} -50`, 2, k.B);
-      }
-      k.rect(-154, -100, 8, 74); k.rect(83, -100, 8, 74);
-      k.fill("M89 -26L89 -104C89 -110 92 -112 97 -112L268 -112C322 -108 368 -78 388 -40C392 -28 386 -18 374 -18L97 -18C92 -18 89 -20 89 -26Z");
-      for (let i = 0; i < 4; i++) k.rect(126 + i * 28, -92, 22, 28, 3, k.B);
-      k.rect(99, -94, 17, 70, 2, k.B); k.rect(102, -91, 11, 64, 1);
-      k.fill("M284 -98C316 -94 340 -80 356 -64L292 -64C286 -64 284 -66 284 -70Z", k.B);
-      k.line("M126 -50L300 -50C330 -50 356 -48 378 -42", 2, k.B); k.fill("M362 -38L382 -36L383 -30L364 -30Z", k.B);
-      k.line("M-60 -112L-36 -132L-58 -150M-74 -150L-42 -150", 2.4);
-      for (const x of [-345, -192, -108, 45, 130, 310]) { k.rect(x - 28, -20, 56, 9, 2); for (const o of [-16, 16]) k.wheel(x + o, 9.5, d, 3); }
+    // bullet train: long duckbill nose, small windows, twin blue bands, faired bogies
+    train: { len: 960, draw(k, d) {
+      const BLUE = "#1d56b0", SHADE = "#c9d2de";
+      for (const x of [-420, -290, -180, -50, 70, 300]) for (const o of [-16, 16]) k.wheel(x + o, 9.5, d, 3);
+      k.rect(-476, -26, 860, 15, 3, "#5d6b80");                                      // underframe skirt
+      for (const x of [-235, 5]) k.rect(x - 5, -96, 10, 78, 0, "#3d4a60");           // gangways
+      const car = (x, w) => {
+        k.rect(x, -103, w, 84, 7);
+        k.rect(x + 14, -106, w - 28, 5, 2, SHADE);                                   // roof fairing
+        k.rect(x, -53, w, 9, 0, BLUE); k.rect(x, -41, w, 2.6, 0, BLUE);
+        for (let i = 0; i < 10; i++) k.rect(x + 38 + i * 16.2, -80, 10, 14, 3, k.B);
+        for (const a of [x + 12, x + w - 27]) { k.line(`M${a} -24L${a} -88L${a + 15} -88L${a + 15} -24`, 1.2, "#9aa7b8"); k.rect(a + 4, -80, 7, 14, 2.5, k.B); }
+      };
+      car(-478, 238); car(-230, 230);
+      // leading car, drawn out into the nose
+      k.fill("M10 -26L10 -96C10 -101 13 -103 18 -103L214 -103C262 -103 288 -90 322 -72C366 -58 430 -52 464 -36C476 -30 476 -19 460 -17L18 -17C12 -17 10 -20 10 -26Z");
+      k.rect(24, -106, 170, 5, 2, SHADE);
+      k.fill("M10 -53L330 -53C376 -52 424 -46 462 -37C430 -40 384 -44 330 -44L10 -44Z", BLUE);
+      k.fill("M10 -41L330 -41C372 -41 410 -38 440 -34C410 -36 372 -38.400 330 -38.400L10 -38.400Z", BLUE);
+      for (let i = 0; i < 9; i++) k.rect(48 + i * 16.2, -80, 10, 14, 3, k.B);
+      k.line("M22 -24L22 -88L37 -88L37 -24", 1.2, "#9aa7b8"); k.rect(26, -80, 7, 14, 2.5, k.B);
+      k.line("M206 -24L206 -88L221 -88L221 -24", 1.2, "#9aa7b8"); k.rect(210, -80, 7, 14, 2.5, k.B);
+      k.fill("M262 -92C284 -88 304 -78 318 -70C300 -67 276 -68 262 -70C257 -76 257 -88 262 -92Z", k.B); k.line("M284 -86L280 -69", 2);
+      k.fill("M392 -56C412 -53 428 -49 440 -44C424 -44 406 -47 392 -51Z", "#fff3c4"); k.line("M390 -57C412 -54 430 -50 442 -43", 1.2, k.B);
+      k.line("M350 -20C400 -20 440 -22 468 -27", 1.6, "#9aa7b8");
+      // low pantograph between its wind shields
+      k.fill("M-176 -106L-168 -117L-72 -117L-64 -106Z", SHADE); k.line("M-120 -114L-98 -130L-116 -147M-134 -147L-98 -147", 2.4, "#5d6b80");
     } },
 
     boat: { len: 180, draw(k) {
