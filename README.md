@@ -17,4 +17,4 @@ python -m http.server 5500
 Then open http://localhost:5500
 
 ## Deploy
-GitHub Pages serves the root of `main` at https://tokig0.github.io/portfolio/. Pushing to `main` updates the site.
+GitHub Pages serves the root of `main` at https://tusharnadavadekar.github.io/portfolio/. Pushing to `main` updates the site.
