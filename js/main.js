@@ -1,50 +1,94 @@
 (() => {
   "use strict";
   const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-  /* Darken the painting as you scroll so the text stays readable */
-  const veil = document.getElementById("veil");
-  const nav = document.querySelector(".nav");
-  function onScroll() {
-    const p = Math.min(1, scrollY / (innerHeight * 0.8));
-    veil.style.opacity = String(p);
-    nav.classList.toggle("scrolled", scrollY > innerHeight * 0.6);
-  }
-  addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
-
-  /* Reveal blocks and run counters when they enter view */
+  /* Count numbers up when their chapter opens */
   function count(el) {
-    const end = parseFloat(el.dataset.count);
-    const dec = parseInt(el.dataset.dec || "0", 10);
-    const suffix = el.dataset.suffix || "";
-    if (REDUCE) { el.textContent = end.toFixed(dec) + suffix; return; }
-    const t0 = performance.now(), dur = 1400;
-    const tick = (now) => {
-      const k = Math.min(1, (now - t0) / dur);
-      const e = 1 - Math.pow(1 - k, 3);
-      el.textContent = (end * e).toFixed(dec) + suffix;
+    const end = +el.dataset.count, dec = +(el.dataset.dec || 0), suf = el.dataset.suffix || "", t0 = performance.now();
+    (function tick(now) {
+      const k = Math.max(0, Math.min(1, (now - t0) / 1300));
+      el.textContent = (end * (1 - (1 - k) ** 3)).toFixed(dec) + suf;
       if (k < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+    })(t0);
   }
-  const io = new IntersectionObserver((entries) => {
-    for (const en of entries) {
-      if (!en.isIntersecting) continue;
-      en.target.classList.add("in");
-      en.target.querySelectorAll("[data-count]").forEach(count);
-      io.unobserve(en.target);
-    }
-  }, { threshold: 0.18, rootMargin: "0px 0px -8% 0px" });
-  document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+  if (!REDUCE) document.addEventListener("arrive", (e) => $$("[data-count]", e.target).forEach(count));
 
-  /* Highlight the nav link for the section in view */
-  const links = [...document.querySelectorAll(".nav nav a[href^='#']")];
-  const spy = new IntersectionObserver((entries) => {
-    for (const en of entries) {
-      if (!en.isIntersecting) continue;
-      links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + en.target.id));
+  /* 32s vs 8s, played at 8x */
+  const race = $("#race"), raceBtn = $("button", race);
+  raceBtn.addEventListener("click", () => {
+    raceBtn.disabled = true;
+    const lanes = $$(".lane", race).map((l) => ({ i: $("i", l), o: $("output", l), s: +$("i", l).dataset.secs }));
+    const t0 = performance.now();
+    (function tick(now) {
+      const t = Math.max(0, (now - t0) / 1000 * 8);
+      for (const l of lanes) {
+        const now = Math.min(t, l.s);
+        l.i.style.transform = `scaleX(${now / 32})`;
+        l.o.textContent = Math.floor(now) + "s";
+      }
+      if (t < 32) requestAnimationFrame(tick);
+      else { raceBtn.disabled = false; raceBtn.textContent = "Run it again"; }
+    })(t0);
+  });
+
+  /* 10 frauds in 600 transactions = 1.67% */
+  const fraud = $("#fraud"), dots = $(".dots", fraud), fBtn = $("button", fraud), fNote = $("small", fraud);
+  const bad = new Set([17, 83, 142, 196, 251, 318, 377, 429, 505, 566]);
+  for (let i = 0; i < 600; i++) dots.append(document.createElement("i"));
+  const cells = [...dots.children], found = new Set();
+  let near = [];
+  dots.addEventListener("pointermove", (e) => {
+    const r = dots.getBoundingClientRect(), s = r.width / 30;
+    const cx = Math.floor((e.clientX - r.left) / s), cy = Math.floor((e.clientY - r.top) / s);
+    near.forEach((c) => c.classList.remove("near")); near = [];
+    for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) {
+      if (x < 0 || y < 0 || x > 29 || y > 19) continue;
+      const n = y * 30 + x;
+      if (bad.has(n)) { cells[n].classList.add("hit"); found.add(n); }
+      else { cells[n].classList.add("near"); near.push(cells[n]); }
     }
-  }, { rootMargin: "-45% 0px -50% 0px" });
-  document.querySelectorAll(".chapter").forEach((s) => spy.observe(s));
+    if (found.size) tell();
+  });
+  dots.addEventListener("pointerleave", () => { near.forEach((c) => c.classList.remove("near")); near = []; });
+  function tell() {
+    const all = found.size === bad.size;
+    fNote.textContent = `${found.size} of 10 found.`;
+    fBtn.textContent = all ? "Hide them again" : "Show the fraud";
+    fBtn.setAttribute("aria-pressed", all);
+  }
+  fBtn.addEventListener("click", () => {
+    const show = found.size < bad.size;
+    found.clear();
+    bad.forEach((n) => { cells[n].classList.toggle("hit", show); if (show) found.add(n); });
+    tell();
+  });
+
+  /* 12 missing readings in 100 */
+  const solar = $("#solar"), panel = $(".panel", solar), sBtn = $("button", solar);
+  const gaps = [6, 13, 22, 29, 37, 45, 51, 58, 64, 73, 86, 95];
+  for (let i = 0; i < 100; i++) {
+    const c = document.createElement("i"), x = (i % 20) / 19;
+    c.style.setProperty("--v", (.25 + .6 * Math.sin(x * Math.PI) + .1 * Math.sin(i * 7)).toFixed(2));
+    const g = gaps.indexOf(i);
+    if (g >= 0) { c.className = "gap"; c.style.setProperty("--d", g * 60 + "ms"); }
+    panel.append(c);
+  }
+  sBtn.addEventListener("click", () => {
+    const full = panel.classList.toggle("full");
+    sBtn.textContent = full ? "Take them out" : "Fill the gaps";
+    sBtn.setAttribute("aria-pressed", full);
+  });
+
+  /* Contact */
+  const copy = $("#copy");
+  copy.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText("tusharnadavadekar0105@gmail.com"); copy.textContent = "Copied"; }
+    catch { copy.textContent = "Couldn't copy"; }
+    setTimeout(() => { copy.textContent = "Copy"; }, 1800);
+  });
+  const clock = $("#clock"), fmt = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false });
+  const tick = () => { clock.textContent = fmt.format(new Date()) + " IST"; };
+  tick(); setInterval(tick, 15000);
 })();
